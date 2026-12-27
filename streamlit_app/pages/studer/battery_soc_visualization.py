@@ -12,7 +12,7 @@ def battery_soc_section():
     st.write("### Battery State of Charge")
 
     artefact_type_attributes = ('battery_state_of_charge',)
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_artefact_attributes_data(artefact_type_attributes, artefact_type_id=1)
 
     with st.expander("View Data Sample"):
         st.write(results.head(100))

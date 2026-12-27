@@ -9,15 +9,16 @@ A comprehensive sustainability analytics platform that ingests, processes, and v
 1. [Project Structure](#project-structure)
 2. [Prerequisites](#prerequisites)
 3. [Environment Setup](#environment-setup)
-4. [Database Setup](#database-setup)
-5. [Data Ingestion](#data-ingestion)
+4. [Quick Start with Dummy Data](#quick-start-with-dummy-data)
+5. [Database Setup](#database-setup)
+6. [Data Ingestion](#data-ingestion)
    - [Legacy Pipeline (v1)](#legacy-pipeline-v1)
    - [V2 Pipeline (PostgreSQL EAV)](#v2-pipeline-postgresql-eav)
-6. [Running the Streamlit Dashboard](#running-the-streamlit-dashboard)
-7. [Available Dashboards](#available-dashboards)
-8. [Project Architecture](#project-architecture)
-9. [Data Sources & CSV Format](#data-sources--csv-format)
-10. [Troubleshooting](#troubleshooting)
+7. [Running the Streamlit Dashboard](#running-the-streamlit-dashboard)
+8. [Available Dashboards](#available-dashboards)
+9. [Project Architecture](#project-architecture)
+10. [Data Sources & CSV Format](#data-sources--csv-format)
+11. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -37,12 +38,17 @@ circa-sustainability-analytics/
 ├── scripts/
 │   ├── backfill_data.py            # Legacy MySQL ingestion script (DO NOT MODIFY)
 │   ├── backfill_data_v2.py         # V2 PostgreSQL EAV ingestion pipeline
+│   ├── generate_dummy_data.py      # Writes DUMMY source files for testing
+│   ├── run_pipeline.py             # One-shot runner: setup → seed → ingest → verify
 │   ├── seed_metadata_v2.py         # Seeds artefact metadata before V2 ingestion
 │   ├── setup_test_db.py            # Creates & populates a safe test DB (circa_test)
 │   └── test_db_connection.py       # Quick DB connectivity check
+├── seeds/
+│   └── reference_data.sql          # Device types, devices & attributes for a fresh DB
 ├── src/
+│   ├── config/                     # Column-name constants per data source
 │   ├── db/
-│   │   └── connection.py           # SQLAlchemy engine & psycopg2 connection helpers
+│   │   └── connection.py           # Engine & connection helpers (settings from .env)
 │   └── utils/
 │       ├── data_reader.py          # DB-backed data reader (used by dashboards)
 │       ├── data_reader_csv.py      # CSV-backed data reader (used by ingestion)
@@ -52,7 +58,8 @@ circa-sustainability-analytics/
 ├── streamlit_app/
 │   ├── app.py                      # Main Streamlit entrypoint
 │   └── pages/
-│       ├── enphase_dashboard.py
+│       ├── enphase_15min_dashboard.py
+│       ├── enphase_15min_simple_dashboard.py
 │       ├── grid_metrics_dashboard.py
 │       ├── open_weather_dashboard.py
 │       ├── kaatru_weather_dashboard.py
@@ -62,8 +69,10 @@ circa-sustainability-analytics/
 │       └── studer/                 # Studer visualisation modules
 ├── notebooks/                      # Jupyter exploration notebooks
 ├── docs/                           # ERD, case studies, and schema docs
+├── schema.sql                      # Full PostgreSQL schema (tables + views)
 ├── pyproject.toml
 ├── requirements.txt
+├── .env.example                    # Template for .env
 └── .env                            # Local environment variables (not committed)
 ```
 
@@ -98,7 +107,7 @@ pip install -r requirements.txt
 
 ### 3. Configure the `.env` file
 
-Create a `.env` file in the project root (it is gitignored):
+Copy `.env.example` to `.env` in the project root (it is gitignored) and fill in your values:
 
 ```env
 DB_HOST=localhost
@@ -106,16 +115,42 @@ DB_PORT=5432
 DB_NAME=circa
 DB_USER=postgres
 DB_PASSWORD=your_password
+TEST_DB_NAME=circa_test
 ```
 
-> **Important:** The Streamlit app and dashboard scripts read these variables automatically via `python-dotenv`.
+> **Important:** The Streamlit app **and all scripts** read these variables via `src/db/connection.py` (`python-dotenv`). No credentials are hard-coded. `DB_NAME` is the database the dashboards read; the ingestion scripts write to `TEST_DB_NAME` unless told otherwise.
 
 ### 4. Verify the database connection
 
 ```bash
 conda activate dev
-python scripts/test_db_connection.py
+python scripts/test_db_connection.py              # checks DB_NAME
+python scripts/test_db_connection.py circa_test   # checks another database
 ```
+
+It prints whether the connection works and how many rows the main tables hold.
+
+---
+
+## Quick Start with Dummy Data
+
+The real source files and the original `circa` database are not in this repository. To test the whole pipeline and the dashboards on a fresh machine before you have them:
+
+```bash
+# 1. Write 7 days of DUMMY source files into data/sample/ (git-ignored)
+python scripts/generate_dummy_data.py            # --days 30 --start 2025-01-01 also work
+
+# 2. Build circa_test from schema.sql + seeds/reference_data.sql, seed metadata, ingest, verify
+python scripts/run_pipeline.py --from-schema
+
+# 3. Open the dashboards on the test database
+cd streamlit_app
+DB_NAME=circa_test streamlit run app.py          # Windows PowerShell: $env:DB_NAME="circa_test"; streamlit run app.py
+```
+
+> ⚠️ The dummy files use the real layouts and column names but **invented values** (typical ranges, not the site's measurements). Delete them from `data/sample/` before adding the real files. `generate_dummy_data.py` refuses to overwrite existing files unless you pass `--force`.
+
+`seeds/reference_data.sql` holds placeholder reference rows (device types, the site, devices and attribute definitions). It keeps the IDs that the code and the views in `schema.sql` depend on. Replace it with the real reference data from the original `circa` database when you have it.
 
 ---
 
@@ -144,10 +179,11 @@ To safely test ingestion **without touching production data**, create a test DB:
 
 ```bash
 conda activate dev
-python scripts/setup_test_db.py
+python scripts/setup_test_db.py                 # copy from an existing circa database
+python scripts/setup_test_db.py --from-schema   # fresh machine: schema.sql + seeds/reference_data.sql
 ```
 
-This script will:
+Without `--from-schema`, this script will:
 1. Drop `circa_test` if it exists.
 2. Create a fresh `circa_test`.
 3. Dump the full `circa` database (schema + reference/metadata data).
@@ -230,7 +266,7 @@ This will process all data sources in order:
 | Open Weather | `process_open_weather()` | `artefactloginstance`, `artefactlogattributevalue` |
 | Kaatru Weather Station | `process_kaatru_weather()` | `artefactloginstance`, `artefactlogattributevalue` |
 
-> By default `backfill_data_v2.py` targets **`circa_test`**. To switch to production, change `get_test_engine()` or pass the production connection string.
+> By default `backfill_data_v2.py` and `seed_metadata_v2.py` target **`TEST_DB_NAME`** (`circa_test`). To target another database, pass its name: `python scripts/backfill_data_v2.py circa`. `run_pipeline.py --db circa` does the same for the whole run.
 
 #### How the EAV ingestion works
 
@@ -263,7 +299,8 @@ The app will open in your browser at `http://localhost:8501`.
 |---|---|
 | **Home** | Overview of the platform and available dashboards |
 | **Grid Metric Dashboard** | Studer inverter grid import/export, battery SOC, and power metrics |
-| **Enphase Dashboard** | Energy produced, consumed, and grid import/export from the Enphase gateway |
+| **Enphase 15-Min Analytics** | 15-minute energy produced, consumed, and grid import/export from the Enphase gateway |
+| **Enphase Simple Analytics** | Daily Enphase energy, all panels combined |
 | **Open Weather Dashboard** | Hourly weather conditions: temperature, wind, humidity, clouds, dew point, pressure |
 | **Kaatru Weather Dashboard** | IoT station metrics: particulate matter, NOx, VOC, UV, wind, temperature, humidity |
 
@@ -300,15 +337,15 @@ Streamlit Dashboards        ← Visualisation layer
 
 ### Studer Inverter
 - **Directory:** `data/sample/studer/<folder>/`
-- **Format:** Multiple CSV files, one per day. Columns include `Timestamp`, `Battery Voltage - L1`, `Solar Power`, `Battery State of Charge`, etc.
+- **Format:** Multiple CSV files, one per day: 3 header lines, then up to 1,440 one-minute rows of 77 comma-separated fields (the last 2 are dropped), timestamps as `DD.MM.YYYY HH:MM`. Columns include `Timestamp`, `Battery Voltage - L1`, `Solar Power`, `Battery State of Charge`, etc.
 
 ### Enphase Gateway (15-min)
 - **File:** `data/sample/enphase/15mins_Oct_2024_Aug_2025.csv`
-- **Columns:** `Date`, `Energy Produced (Wh)`, `Energy Consumed (Wh)`, `Exported to Grid (Wh)`, `Imported from Grid (Wh)`
+- **Columns:** `Date/Time` (`MM/DD/YYYY HH:MM`), `Energy Produced (Wh)`, `Energy Consumed (Wh)`, `Exported to Grid (Wh)`, `Imported from Grid (Wh)`
 
 ### Enphase Panels (daily)
 - **File:** `data/sample/enphase/enphase_daily_Feb23_Sep24_module.csv`
-- **Columns:** `Date`, `Total`, and one column per panel (e.g., `122216033790_C`)
+- **Columns:** `Year`, `Month`, `Day`, `Total`, and one column per panel named `<serial>_<group>` (e.g., `122216033790_C`; groups `C`, `S`, `SE`)
 
 ### Open Weather
 - **File:** `data/sample/weather/open_weather/FormulaHouse-Jan2023-Sep2024.csv`
@@ -316,7 +353,7 @@ Streamlit Dashboards        ← Visualisation layer
 
 ### Kaatru Weather Station
 - **Directory:** `data/sample/weather/kaatru/`
-- **Format:** JSON/CSV files with nested `value.*` keys for sensor readings (PM1/2/4/10, NOx, VOC, GPS, accelerometer, temperature, etc.)
+- **Format:** CSV files with `srvtime` (Unix milliseconds) and flattened `value.*` columns for sensor readings (PM1/2/4/10, NOx, VOC, GPS, accelerometer, temperature, etc.)
 
 ---
 

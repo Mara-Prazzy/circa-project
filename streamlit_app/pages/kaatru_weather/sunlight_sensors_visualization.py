@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from utils.data_reader import get_artefact_attributes_data
+from utils.data_reader import get_kaatru_attributes_data
 
 def sunlight_sensors_section():
     """
@@ -9,7 +9,7 @@ def sunlight_sensors_section():
     st.subheader("Sunlight Sensors")
     
     artefact_type_attributes = ('value.aTd0', 'value.aTd1', 'value.aTd2')
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_kaatru_attributes_data(artefact_type_attributes)
 
     if results.empty:
         st.write("No data available in DB for Sunlight Sensors.")

@@ -11,12 +11,14 @@ import matplotlib.pyplot as plt
 from statsmodels.tsa.seasonal import seasonal_decompose
 from pathlib import Path
 import sys
+import os
 
 # Add the project root directory to Python path
 project_root = Path(__file__).parent.parent.parent
 sys.path.append(str(project_root))
+sys.path.append(str(project_root / 'src'))
 
-from src.utils.data_reader import read_enphase_panel_data_file
+from utils.data_reader_csv import read_enphase_panel_data_file
 
 
 def solar_panel_dashboard():

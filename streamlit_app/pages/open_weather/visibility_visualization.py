@@ -12,7 +12,7 @@ def visibility_section():
     st.write("### Visibility Analysis")
     
     artefact_type_attributes = ('visibility',)
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_artefact_attributes_data(artefact_type_attributes, artefact_type_id=4)
 
     if results.empty:
         st.write("No data available in DB for Visibility.")

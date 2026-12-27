@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from utils.data_reader import get_artefact_attributes_data
+from utils.data_reader import get_kaatru_attributes_data
 
 def wind_speed_section():
     """
@@ -9,7 +9,7 @@ def wind_speed_section():
     st.subheader("Wind Speed")
     
     artefact_type_attributes = ('value.wSpeed',)
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_kaatru_attributes_data(artefact_type_attributes)
 
     if results.empty:
         st.write("No data available in DB for Wind Speed.")

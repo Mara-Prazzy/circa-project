@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from utils.data_reader import get_artefact_attributes_data
+from utils.data_reader import get_kaatru_attributes_data
 
 def pm_section():
     """
@@ -9,7 +9,7 @@ def pm_section():
     st.subheader("Particle Matter Mass")
     
     artefact_type_attributes = ('value.sPM1', 'value.sPM2', 'value.sPM4', 'value.sPM10')
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_kaatru_attributes_data(artefact_type_attributes)
 
     if results.empty:
         st.write("No data available in DB for Particle Matter Mass.")

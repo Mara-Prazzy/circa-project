@@ -13,7 +13,8 @@ import logging
 import pandas as pd
 from sqlalchemy import create_engine, text
 
-sys.path.append(os.path.abspath("src"))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+from db.connection import get_sqlalchemy_engine, get_test_db_name
 
 logging.basicConfig(
     level=logging.INFO,
@@ -23,10 +24,9 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 
-def get_engine(db_name="circa_test"):
-    return create_engine(
-        f"postgresql+psycopg2://postgres:root@127.0.0.1:5432/{db_name}"
-    )
+def get_engine(db_name=None):
+    """Engine for the target DB. Defaults to the test DB (TEST_DB_NAME in .env)."""
+    return get_sqlalchemy_engine(db_name or get_test_db_name())
 
 
 # ---------------------------------------------------------------------------
@@ -200,7 +200,7 @@ def seed_panel_metadata(engine):
 # Entry point
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
-    engine = get_engine("circa_test")  # swap to "circa" for production
+    engine = get_engine(sys.argv[1] if len(sys.argv) > 1 else None)
     seed_kaatru_metadata(engine)
     seed_panel_metadata(engine)
     log.info("Metadata seeding complete.")

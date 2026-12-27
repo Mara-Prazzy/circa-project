@@ -2,7 +2,7 @@ import streamlit as st
 import matplotlib.pyplot as plt
 import pandas as pd
 from utils.weather_data import calculate_temperature_stats, handle_missing_data, create_time_series_chart
-from utils.data_reader import get_artefact_attributes_data
+from utils.data_reader import get_kaatru_attributes_data
 
 def temperature_section():
     """
@@ -11,7 +11,7 @@ def temperature_section():
     st.write("### Temperature Analysis")
 
     artefact_type_attributes = ('value.temp',)
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_kaatru_attributes_data(artefact_type_attributes)
 
     if results.empty:
         st.write("No data available in DB for Temperature.")

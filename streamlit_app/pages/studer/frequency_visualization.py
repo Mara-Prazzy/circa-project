@@ -13,7 +13,7 @@ def frequency_section():
     st.write("### Frequency Section")
     
     artefact_type_attributes = ('grid_input_frequency_l1', 'grid_input_frequency_l2', 'grid_input_frequency_l3')
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_artefact_attributes_data(artefact_type_attributes, artefact_type_id=1)
 
     # Sample Data
     with st.expander("View Data Sample"):

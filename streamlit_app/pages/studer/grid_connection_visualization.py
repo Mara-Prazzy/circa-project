@@ -11,7 +11,7 @@ def grid_connection_section():
     st.write("### Grid Connection Section")
 
     artefact_type_attributes = ('grid_status_l1', 'grid_status_l2', 'grid_status_l3')
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_artefact_attributes_data(artefact_type_attributes, artefact_type_id=1)
 
     # Sample Data
     with st.expander("View Data Sample"):

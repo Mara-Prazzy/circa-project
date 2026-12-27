@@ -12,7 +12,7 @@ def weather_conditions_section():
     st.write("### Weather Conditions Analysis")
     
     artefact_type_attributes = ('weather_main', 'weather_description', 'weather_id', 'humidity', 'pressure', 'wind_speed', 'wind_degree')
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_artefact_attributes_data(artefact_type_attributes, artefact_type_id=4)
 
     if results.empty:
         st.write("No data available in DB for Weather Conditions.")

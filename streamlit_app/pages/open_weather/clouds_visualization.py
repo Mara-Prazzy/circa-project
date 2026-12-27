@@ -12,7 +12,7 @@ def clouds_section():
     st.write("### Cloud Cover Analysis")
     
     artefact_type_attributes = ('clouds_all',)
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_artefact_attributes_data(artefact_type_attributes, artefact_type_id=4)
 
     if results.empty:
         st.write("No data available in DB for Cloud Cover.")

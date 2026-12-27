@@ -28,20 +28,30 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
-sys.path.append(os.path.abspath("src"))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.append(os.path.join(ROOT, "src"))
+sys.path.append(ROOT)  # so "from scripts.x import y" works from any folder
+
+from db.connection import get_sqlalchemy_engine, get_test_db_name
 
 
 def main():
     parser = argparse.ArgumentParser(description="CIRCA V2 Ingestion Pipeline")
     parser.add_argument(
         "--db",
-        default="circa_test",
-        help="Target database name (default: circa_test). Use 'circa' for production.",
+        default=None,
+        help="Target database name (default: TEST_DB_NAME from .env, i.e. circa_test). Use 'circa' for production.",
     )
     parser.add_argument(
         "--skip-setup",
         action="store_true",
         help="Skip setup_test_db step (use if circa_test already exists).",
+    )
+    parser.add_argument(
+        "--from-schema",
+        action="store_true",
+        help="Build the test DB from schema.sql and seeds/reference_data.sql "
+             "instead of copying an existing 'circa' database (for a fresh setup).",
     )
     parser.add_argument(
         "--skip-seed",
@@ -56,16 +66,16 @@ def main():
     )
     args = parser.parse_args()
 
-    db_name = args.db
+    db_name = args.db or get_test_db_name()
     log.info(f"Target database: {db_name}")
 
     # ------------------------------------------------------------------
     # Step 1 — Setup test DB (only when targeting circa_test)
     # ------------------------------------------------------------------
-    if db_name == "circa_test" and not args.skip_setup:
+    if db_name == get_test_db_name() and not args.skip_setup:
         log.info("Step 1/3 — Setting up test database...")
         from scripts.setup_test_db import setup_test_db
-        setup_test_db()
+        setup_test_db(from_schema=args.from_schema)
     else:
         log.info("Step 1/3 — Skipping database setup.")
 
@@ -74,10 +84,7 @@ def main():
     # ------------------------------------------------------------------
     if not args.skip_seed:
         log.info("Step 2/3 — Seeding metadata...")
-        from sqlalchemy import create_engine
-        engine = create_engine(
-            f"postgresql+psycopg2://postgres:root@127.0.0.1:5432/{db_name}"
-        )
+        engine = get_sqlalchemy_engine(db_name)
         from scripts.seed_metadata_v2 import seed_kaatru_metadata, seed_panel_metadata
         seed_kaatru_metadata(engine)
         seed_panel_metadata(engine)
@@ -88,10 +95,7 @@ def main():
     # Step 3 — Ingest data
     # ------------------------------------------------------------------
     log.info("Step 3/3 — Ingesting data...")
-    from sqlalchemy import create_engine
-    engine = create_engine(
-        f"postgresql+psycopg2://postgres:root@127.0.0.1:5432/{db_name}"
-    )
+    engine = get_sqlalchemy_engine(db_name)
 
     import scripts.backfill_data_v2 as pipeline
 

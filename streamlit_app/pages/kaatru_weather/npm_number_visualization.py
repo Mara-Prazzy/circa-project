@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from utils.data_reader import get_artefact_attributes_data
+from utils.data_reader import get_kaatru_attributes_data
 
 def npm_number_section():
     """
@@ -9,7 +9,7 @@ def npm_number_section():
     st.subheader("Particle Matter Number")
     
     artefact_type_attributes = ('value.sNPMp5', 'value.sNPM1', 'value.sNPM2', 'value.sNPM4', 'value.sNPM10')
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_kaatru_attributes_data(artefact_type_attributes)
 
     if results.empty:
         st.write("No data available in DB for Particle Matter Number.")

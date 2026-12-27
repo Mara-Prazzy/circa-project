@@ -34,7 +34,7 @@ def read_studer_data_directory(directory, return_raw_data=False, set_index=True)
         if df.columns.__len__() == 77:
             print(filename)
             print(df.columns.__len__())
-            df_updated = df.drop(columns=df.columns[-2:], axis=1)
+            df_updated = df.drop(columns=df.columns[-2:])
             data = df_updated.iloc[:1440, :]
             li.append(data)
 

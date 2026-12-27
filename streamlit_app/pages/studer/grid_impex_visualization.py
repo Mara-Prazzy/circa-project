@@ -12,7 +12,7 @@ def grid_impex_section():
     st.write("### Grid Import/Export")
 
     artefact_type_attributes = ('studer_grid_imp_exp_l1', 'studer_grid_imp_exp_l2', 'studer_grid_imp_exp_l3')
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_artefact_attributes_data(artefact_type_attributes, artefact_type_id=1)
 
     with st.expander("View Data Sample"):
         st.write(results.head(100))

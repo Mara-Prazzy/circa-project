@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from utils.data_reader import get_artefact_attributes_data
+from utils.data_reader import get_kaatru_attributes_data
 
 def tps_section():
     """
@@ -9,7 +9,7 @@ def tps_section():
     st.subheader("TPS")
     
     artefact_type_attributes = ('value.sTPS',)
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_kaatru_attributes_data(artefact_type_attributes)
 
     if results.empty:
         st.write("No data available in DB for TPS.")

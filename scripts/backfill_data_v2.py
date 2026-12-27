@@ -8,7 +8,8 @@ Run order:
     2. python scripts/seed_metadata_v2.py   # seed kaatru attrs + panel metadata
     3. python scripts/backfill_data_v2.py   # ingest all CSVs
 
-By default targets circa_test. Change get_engine() to target production.
+By default targets the test DB (TEST_DB_NAME in .env, default circa_test).
+Pass a database name to target another one: python scripts/backfill_data_v2.py circa
 """
 
 import sys
@@ -17,8 +18,9 @@ import logging
 import pandas as pd
 from sqlalchemy import create_engine, text
 
-sys.path.append(os.path.abspath('src'))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
 import utils.data_reader_csv as data_reader
+from db.connection import get_sqlalchemy_engine, get_test_db_name
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -33,10 +35,9 @@ log = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Engine — change DB_NAME here to target production
 # ---------------------------------------------------------------------------
-def get_engine(db_name="circa_test"):
-    return create_engine(
-        f"postgresql+psycopg2://postgres:root@127.0.0.1:5432/{db_name}"
-    )
+def get_engine(db_name=None):
+    """Engine for the target DB. Defaults to the test DB (TEST_DB_NAME in .env)."""
+    return get_sqlalchemy_engine(db_name or get_test_db_name())
 
 
 # ---------------------------------------------------------------------------
@@ -529,7 +530,7 @@ def verify_counts(engine):
 # Entry point
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
-    engine = get_engine("circa_test")  # swap "circa_test" → "circa" for production
+    engine = get_engine(sys.argv[1] if len(sys.argv) > 1 else None)
 
     process_studer(engine)
     process_enphase_gateway(engine)

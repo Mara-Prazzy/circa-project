@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from utils.data_reader import get_artefact_attributes_data
+from utils.data_reader import get_kaatru_attributes_data
 
 def rain_section():
     """
@@ -9,7 +9,7 @@ def rain_section():
     st.subheader("Rain")
     
     artefact_type_attributes = ('value.rain',)
-    results = get_artefact_attributes_data(artefact_type_attributes)
+    results = get_kaatru_attributes_data(artefact_type_attributes)
 
     if results.empty:
         st.write("No data available in DB for Rain.")
