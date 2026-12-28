@@ -54,9 +54,34 @@ TIME_SERIES_TABLES = [
 ]
 
 
-def run(cmd: list, env: dict, check=True) -> subprocess.CompletedProcess:
+# SET lines that pg_dump 17+ writes but PostgreSQL 16 and older don't know.
+# psql would print "ERROR: unrecognized configuration parameter" for them.
+NEWER_POSTGRES_SETTINGS = ("transaction_timeout",)
+
+
+def run(cmd: list, env: dict, check=True, input_text=None) -> subprocess.CompletedProcess:
     log.debug("Running: " + " ".join(cmd))
-    return subprocess.run(cmd, env=env, check=check, capture_output=False)
+    return subprocess.run(cmd, env=env, check=check, capture_output=False,
+                          input=input_text, text=input_text is not None)
+
+
+def schema_sql_for_server(path=SCHEMA_FILE):
+    """schema.sql without the SET lines that older PostgreSQL versions reject."""
+    with open(path, encoding="utf-8") as f:
+        lines = f.readlines()
+    return "".join(
+        line for line in lines
+        if not any(line.strip().startswith(f"SET {name} ") for name in NEWER_POSTGRES_SETTINGS)
+    )
+
+
+def database_exists(name, base_args, env) -> bool:
+    result = subprocess.run(
+        ["psql", "-X", "-tA"] + base_args + ["-d", "postgres", "-c",
+         f"SELECT 1 FROM pg_database WHERE datname = '{name}'"],
+        env=env, check=True, capture_output=True, text=True,
+    )
+    return result.stdout.strip() == "1"
 
 
 def setup_test_db(from_schema=False):
@@ -75,6 +100,14 @@ def setup_test_db(from_schema=False):
     # -X skips ~/.psqlrc; connect to the 'postgres' DB for CREATE/DROP DATABASE
     admin_args = ["-X"] + base_args + ["-d", "postgres"]
 
+    if not from_schema and not database_exists(source_db, base_args, env):
+        raise SystemExit(
+            f"There is no '{source_db}' database to copy. On a fresh setup, build "
+            f"'{test_db}' from schema.sql instead:\n"
+            "    python scripts/setup_test_db.py --from-schema\n"
+            "    python scripts/run_pipeline.py --from-schema"
+        )
+
     # 1. Drop and recreate test DB
     log.info(f"Dropping '{test_db}' if it exists...")
     run(["psql"] + admin_args + ["-c", f'DROP DATABASE IF EXISTS "{test_db}";'], env=env)
@@ -83,10 +116,13 @@ def setup_test_db(from_schema=False):
     run(["psql"] + admin_args + ["-c", f'CREATE DATABASE "{test_db}";'], env=env)
 
     if from_schema:
-        # 2. Apply the schema. A few SET lines in the dump are for newer
-        #    Postgres versions; psql reports them and carries on.
+        # 2. Apply the schema, minus the SET lines that older Postgres
+        #    versions reject (they only print an alarming ERROR line).
         log.info(f"Applying {os.path.basename(SCHEMA_FILE)}...")
-        run(["psql", "-X", "-q"] + base_args + ["-d", test_db, "-f", SCHEMA_FILE], env=env)
+        run(
+            ["psql", "-X", "-q"] + base_args + ["-d", test_db],
+            env=env, input_text=schema_sql_for_server(),
+        )
 
         # 3. Load reference data (device types, devices, attribute definitions)
         log.info(f"Loading {os.path.relpath(REFERENCE_DATA_FILE, ROOT)}...")

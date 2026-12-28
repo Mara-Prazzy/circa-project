@@ -43,4 +43,6 @@ echo "== Building circa_test and loading the dummy data"
 python scripts/run_pipeline.py --from-schema
 
 echo
-echo "Ready. Start the dashboards with:  bash .devcontainer/start-dashboards.sh"
+echo "Ready. The dummy data is loaded into circa_test, so there's no need to run"
+echo "the pipeline again. Start the dashboards with:"
+echo "    bash .devcontainer/start-dashboards.sh"
