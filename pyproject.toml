@@ -8,3 +8,12 @@ version = "0.1.0"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "db: needs a PostgreSQL server and psql (skipped when none is reachable)",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
