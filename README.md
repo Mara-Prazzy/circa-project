@@ -155,6 +155,16 @@ DB_NAME=circa_test streamlit run app.py          # Windows PowerShell: $env:DB_N
 
 `seeds/reference_data.sql` holds placeholder reference rows (device types, the site, devices and attribute definitions). It keeps the IDs that the code and the views in `schema.sql` depend on. Replace it with the real reference data from the original `circa` database when you have it.
 
+### Or run it in your browser with GitHub Codespaces
+
+Nothing to install on your own computer. On the repository's GitHub page, pick this branch, then **Code** → **Codespaces** → **Create codespace**. The first start takes a few minutes: `.devcontainer/setup.sh` installs the packages, starts a PostgreSQL 16 database, writes the dummy data and loads it into `circa_test`. Then, in the codespace's terminal:
+
+```bash
+bash .devcontainer/start-dashboards.sh
+```
+
+Open the forwarded port **8501** (the **Ports** tab, globe icon) to see the dashboards. `python -m pytest` runs the tests there too. Stop the codespace when you're done so it doesn't use up your monthly free hours.
+
 ---
 
 ## Running the Tests

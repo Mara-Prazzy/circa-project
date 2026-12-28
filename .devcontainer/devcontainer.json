@@ -1,0 +1,21 @@
+{
+  // GitHub Codespaces / VS Code dev container for circa.
+  // Starts Python 3.12 and a PostgreSQL 16 database, installs the packages,
+  // writes DUMMY data and loads it into circa_test (see setup.sh).
+  // Start the dashboards with:  bash .devcontainer/start-dashboards.sh
+  "name": "circa",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "forwardPorts": [8501],
+  "portsAttributes": {
+    "8501": { "label": "circa dashboards", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python"],
+      "settings": { "python.defaultInterpreterPath": "/usr/local/bin/python" }
+    }
+  }
+}

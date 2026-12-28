@@ -1,0 +1,33 @@
+name: Codespace setup
+
+# Builds the dev container the way a new codespace does, runs setup.sh, then
+# checks that the dummy data is loaded and the dashboards answer on port 8501.
+on:
+  push:
+    paths:
+      - ".devcontainer/**"
+      - "requirements*.txt"
+      - ".github/workflows/codespace.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the dev container and check it
+        uses: devcontainers/ci@v0.3
+        with:
+          push: never
+          runCmd: |
+            set -e
+            python -c "import sys; sys.path.insert(0, 'src'); from sqlalchemy import text; from db.connection import get_sqlalchemy_engine; c = get_sqlalchemy_engine('circa_test').connect(); n = c.execute(text('SELECT COUNT(*) FROM artefactlogattributevalue')).scalar(); print('values loaded:', n); assert n > 0"
+            nohup bash .devcontainer/start-dashboards.sh > /tmp/streamlit.log 2>&1 &
+            for i in $(seq 1 30); do curl -sf http://localhost:8501/_stcore/health && break; sleep 2; done
+            curl -sf http://localhost:8501/_stcore/health
+            echo
+            curl -sf http://localhost:8501/ | grep -qi streamlit && echo "dashboards answer on port 8501"
