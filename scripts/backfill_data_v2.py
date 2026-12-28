@@ -17,6 +17,7 @@ import os
 import logging
 import pandas as pd
 from sqlalchemy import create_engine, text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
 import utils.data_reader_csv as data_reader
@@ -38,6 +39,21 @@ log = logging.getLogger(__name__)
 def get_engine(db_name=None):
     """Engine for the target DB. Defaults to the test DB (TEST_DB_NAME in .env)."""
     return get_sqlalchemy_engine(db_name or get_test_db_name())
+
+
+def insert_skip_existing(table, conn, keys, data_iter):
+    """
+    pandas to_sql method: INSERT ... ON CONFLICT DO NOTHING.
+
+    Rows whose unique key is already in the table (the same timestamp and
+    attribute, or the same panel and date) are left as they are, so files that
+    overlap data already loaded can be ingested again without errors.
+    """
+    rows = [dict(zip(keys, row)) for row in data_iter]
+    if not rows:
+        return 0
+    result = conn.execute(pg_insert(table.table).values(rows).on_conflict_do_nothing())
+    return result.rowcount
 
 
 # ---------------------------------------------------------------------------
@@ -164,18 +180,21 @@ def ingest_to_eav(df: pd.DataFrame, engine, artefact_type_id: int,
                 ["artefact_log_instance_id", "artefact_type_attribute_id", "numeric_value"]
             ].dropna(subset=["artefact_log_instance_id"])
 
-            # --- Bulk insert attribute values ---
+            # --- Bulk insert attribute values (values already stored are kept) ---
+            # A failed insert aborts the whole transaction in PostgreSQL, so
+            # stop here instead of logging and carrying on with nothing saved.
             try:
                 chunk_insert.to_sql(
                     "artefactlogattributevalue",
                     conn,
                     if_exists="append",
                     index=False,
-                    method="multi",
+                    method=insert_skip_existing,
                     chunksize=10_000,
                 )
             except Exception as e:
                 log.error(f"  Error inserting chunk {i+1}: {e}")
+                raise
 
     log.info(f"Finished EAV ingest for artefact_type_id={artefact_type_id}")
 
@@ -348,9 +367,10 @@ def process_enphase_panels(engine):
         with engine.begin() as conn:
             insert_df.to_sql(
                 "panelproduction", conn, if_exists="append",
-                index=False, method="multi", chunksize=2_000,
+                index=False, method=insert_skip_existing, chunksize=2_000,
             )
-        log.info(f"Inserted {len(insert_df):,} panel production rows.")
+        log.info(f"Inserted {len(insert_df):,} panel production rows "
+                 "(rows already stored for a panel and date are kept).")
     else:
         log.warning("No panel production rows to insert.")
 

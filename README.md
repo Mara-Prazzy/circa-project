@@ -10,15 +10,16 @@ A comprehensive sustainability analytics platform that ingests, processes, and v
 2. [Prerequisites](#prerequisites)
 3. [Environment Setup](#environment-setup)
 4. [Quick Start with Dummy Data](#quick-start-with-dummy-data)
-5. [Database Setup](#database-setup)
-6. [Data Ingestion](#data-ingestion)
+5. [Running the Tests](#running-the-tests)
+6. [Database Setup](#database-setup)
+7. [Data Ingestion](#data-ingestion)
    - [Legacy Pipeline (v1)](#legacy-pipeline-v1)
    - [V2 Pipeline (PostgreSQL EAV)](#v2-pipeline-postgresql-eav)
-7. [Running the Streamlit Dashboard](#running-the-streamlit-dashboard)
-8. [Available Dashboards](#available-dashboards)
-9. [Project Architecture](#project-architecture)
-10. [Data Sources & CSV Format](#data-sources--csv-format)
-11. [Troubleshooting](#troubleshooting)
+8. [Running the Streamlit Dashboard](#running-the-streamlit-dashboard)
+9. [Available Dashboards](#available-dashboards)
+10. [Project Architecture](#project-architecture)
+11. [Data Sources & CSV Format](#data-sources--csv-format)
+12. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -67,6 +68,8 @@ circa-sustainability-analytics/
 │       ├── open_weather/           # Open Weather visualisation modules
 │       ├── kaatru_weather/         # Kaatru visualisation modules
 │       └── studer/                 # Studer visualisation modules
+├── tests/                          # pytest suite, runs on the dummy data
+├── .github/workflows/tests.yml     # Runs the tests on GitHub on every push
 ├── notebooks/                      # Jupyter exploration notebooks
 ├── docs/                           # ERD, case studies, and schema docs
 ├── schema.sql                      # Full PostgreSQL schema (tables + views)
@@ -151,6 +154,23 @@ DB_NAME=circa_test streamlit run app.py          # Windows PowerShell: $env:DB_N
 > ⚠️ The dummy files use the real layouts and column names but **invented values** (typical ranges, not the site's measurements). Delete them from `data/sample/` before adding the real files. `generate_dummy_data.py` refuses to overwrite existing files unless you pass `--force`.
 
 `seeds/reference_data.sql` holds placeholder reference rows (device types, the site, devices and attribute definitions). It keeps the IDs that the code and the views in `schema.sql` depend on. Replace it with the real reference data from the original `circa` database when you have it.
+
+---
+
+## Running the Tests
+
+The tests use the dummy data, never real files or the `circa` database.
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+- Tests that need no database (CSV readers, dummy data, grid metrics, page imports) always run.
+- Tests marked `db` build a throwaway database called `circa_pytest` from `schema.sql` and `seeds/reference_data.sql`, run the whole V2 pipeline on 3 days of dummy data, check what was stored, and run every dashboard in the menu with Streamlit's test runner. They use the `DB_HOST`, `DB_PORT`, `DB_USER` and `DB_PASSWORD` settings from `.env`, and are skipped if no PostgreSQL server is reachable. `circa_pytest` (and `circa_pytest_rerun`) are dropped and recreated on each run; set `CIRCA_PYTEST_DB` to use another name.
+- `python -m pytest -m "not db"` runs only the quick tests.
+
+GitHub runs all of them on every push and pull request (`.github/workflows/tests.yml`), on Python 3.10 and 3.13 with a PostgreSQL 16 service. The results are on the repository's **Actions** tab.
 
 ---
 
