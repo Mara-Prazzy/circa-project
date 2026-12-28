@@ -4,6 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "== Installing the PostgreSQL command-line tools (psql)"
+# The base image lists a Yarn package source whose signing key has expired,
+# which makes apt-get update fail. Yarn isn't needed here, so drop that source.
+sudo rm -f /etc/apt/sources.list.d/yarn.list
 sudo apt-get update -qq
 sudo apt-get install -y -qq postgresql-client > /dev/null
 
