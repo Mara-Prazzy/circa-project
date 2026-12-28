@@ -19,15 +19,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the dev container and check it
-        uses: devcontainers/ci@v0.3
+      - uses: actions/setup-node@v4
         with:
-          push: never
-          runCmd: |
-            set -e
-            python -c "import sys; sys.path.insert(0, 'src'); from sqlalchemy import text; from db.connection import get_sqlalchemy_engine; c = get_sqlalchemy_engine('circa_test').connect(); n = c.execute(text('SELECT COUNT(*) FROM artefactlogattributevalue')).scalar(); print('values loaded:', n); assert n > 0"
-            nohup bash .devcontainer/start-dashboards.sh > /tmp/streamlit.log 2>&1 &
-            for i in $(seq 1 30); do curl -sf http://localhost:8501/_stcore/health && break; sleep 2; done
-            curl -sf http://localhost:8501/_stcore/health
-            echo
-            curl -sf http://localhost:8501/ | grep -qi streamlit && echo "dashboards answer on port 8501"
+          node-version: "22"
+
+      - name: Build the dev container and run setup.sh
+        env:
+          COMPOSE_BAKE: "false"  # newer Docker Compose builds need this with the dev container CLI
+        run: npx --yes @devcontainers/cli@latest up --workspace-folder .
+
+      - name: Check the data is loaded and the dashboards answer
+        run: npx --yes @devcontainers/cli@latest exec --workspace-folder . bash .devcontainer/check.sh
