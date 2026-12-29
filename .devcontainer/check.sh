@@ -17,10 +17,14 @@ assert n > 0, "no data in circa_test"
 PY
 
 nohup bash .devcontainer/start-dashboards.sh > /tmp/streamlit.log 2>&1 &
+# Check over IPv4 (127.0.0.1), the way Codespaces port forwarding connects
 for _ in $(seq 1 30); do
-  curl -sf http://localhost:8501/_stcore/health > /dev/null && break
+  curl -4sf http://127.0.0.1:8501/_stcore/health > /dev/null && break
   sleep 2
 done
-curl -sf http://localhost:8501/_stcore/health || { cat /tmp/streamlit.log; exit 1; }
+curl -4sf http://127.0.0.1:8501/_stcore/health || { cat /tmp/streamlit.log; exit 1; }
+echo
+# The page itself loads, not only the health check
+curl -4sf http://127.0.0.1:8501/ | grep -qi "<html" || { echo "dashboard page did not load"; exit 1; }
 echo
 echo "dashboards answer on port 8501"
